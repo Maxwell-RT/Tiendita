@@ -1,14 +1,14 @@
 import { Navigate } from "react-router-dom";
-import { haySesionActiva } from "../data/auth";
+import { haySesion, esAdmin } from "../data/api";
 
 /**
- * RutaProtegida — deja ver una página solo si hay sesión de
- * administrador activa; si no, redirige a /admin/login.
+ * RutaProtegida — deja ver una página solo si hay una sesión de
+ * ADMINISTRADOR activa (token JWT con rol ROLE_ADMIN); si no,
+ * redirige a /admin/login.
  *
- * Props:
- *   children  La página que quieres proteger.
+ * La sesión real se maneja en src/data/api.ts (token del backend).
  *
- * Se usa en App.tsx, envolviendo la página en su <Route>:
+ * Uso en App.tsx:
  *   <Route
  *     path="/admin"
  *     element={
@@ -17,10 +17,11 @@ import { haySesionActiva } from "../data/auth";
  *       </RutaProtegida>
  *     }
  *   />
- * La sesión se maneja en src/data/auth.ts.
  */
 function RutaProtegida({ children }: { children: React.ReactNode }) {
-  if (!haySesionActiva()) {
+  // Sin token -> al login. Con token pero sin rol admin -> también
+  // al login (una cuenta de cliente no puede entrar al panel).
+  if (!haySesion() || !esAdmin()) {
     return <Navigate to="/admin/login" replace />;
   }
   return <>{children}</>;

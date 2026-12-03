@@ -1,30 +1,44 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import Boton from "../components/Boton";
-import { haySesionActiva, iniciarSesion } from "../data/auth";
+import { login, esAdmin, haySesion, cerrarSesion } from "../data/api";
 
-// Adaptación de login.html (acceso de administrador, ruta
-// /admin/login). No confundir con login.tsx, que es el "Mi cuenta"
-// del cliente y es solo visual: este SÍ valida usuario y clave
-// (ver src/data/auth.ts) y guarda la sesión.
+// Acceso de administrador (ruta /admin/login). Ahora valida contra el
+// backend (/api/auth/login) y guarda el token JWT. Solo deja pasar al
+// panel si la cuenta tiene rol ROLE_ADMIN.
+//
+// Credenciales del admin de prueba sembrado por el backend:
+//   correo: admin@tuproyecto.cl   contraseña: admin123
 function AdminLogin() {
   const navigate = useNavigate();
-  const [usuario, setUsuario] = useState("");
+  const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  // Si ya hay sesión activa (por ejemplo volvió con el botón
-  // "atrás"), manda directo al panel en vez de mostrar el login.
-  if (haySesionActiva()) {
+  // Si ya hay sesión de admin activa, manda directo al panel.
+  if (haySesion() && esAdmin()) {
     return <Navigate to="/admin" replace />;
   }
 
-  function manejarEnvio(evento: React.FormEvent<HTMLFormElement>) {
+  async function manejarEnvio(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (iniciarSesion(usuario.trim(), clave)) {
+    setError("");
+    setCargando(true);
+    try {
+      const sesion = await login(correo.trim(), clave);
+      // El login fue correcto, pero si no es admin no debe entrar al panel.
+      if (!sesion.roles.includes("ROLE_ADMIN")) {
+        cerrarSesion();
+        setError("Esta cuenta no tiene permisos de administrador.");
+        return;
+      }
       navigate("/admin");
-    } else {
-      setError("Usuario o contraseña incorrectos.");
+    } catch (e) {
+      // Mensaje que viene del backend (ej. "Correo o contraseña incorrectos")
+      setError(e instanceof Error ? e.message : "No se pudo iniciar sesión.");
+    } finally {
+      setCargando(false);
     }
   }
 
@@ -36,14 +50,14 @@ function AdminLogin() {
 
         <form onSubmit={manejarEnvio}>
           <div className="campo">
-            <label htmlFor="usuario">Usuario</label>
+            <label htmlFor="correo">Correo</label>
             <input
-              type="text"
-              id="usuario"
-              name="usuario"
+              type="email"
+              id="correo"
+              name="correo"
               autoComplete="username"
-              value={usuario}
-              onChange={(e) => setUsuario(e.target.value)}
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
               required
             />
           </div>
@@ -62,7 +76,9 @@ function AdminLogin() {
           <p className="error-login" role="alert">
             {error}
           </p>
-          <Boton>Ingresar</Boton>
+          <Boton deshabilitado={cargando}>
+            {cargando ? "Ingresando…" : "Ingresar"}
+          </Boton>
         </form>
 
         <Link to="/" className="login-volver">

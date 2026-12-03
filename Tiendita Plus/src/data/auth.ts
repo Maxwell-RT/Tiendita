@@ -1,45 +1,25 @@
 // ============================================================
-// auth.ts — sesión de administrador (adaptación de auth.js)
+// auth.ts — compatibilidad de sesión de administrador
 // ------------------------------------------------------------
-// AVISO: esto es solo una barrera de interfaz, no seguridad real.
-// El usuario y la clave quedan dentro del código que se descarga
-// al navegador, así que cualquiera puede leerlos (inspector →
-// Sources) o activar la sesión a mano desde la consola.
+// ANTES: aquí vivían un usuario y una clave escritos a mano
+// ("admin" / "Gato2026"). Eso NO era seguridad real: cualquiera
+// podía leerlos en el navegador.
+//
+// AHORA: la sesión real la maneja api.ts con el token JWT que
+// entrega el backend. Este archivo solo re-exporta esas funciones
+// con los nombres que ya usaban otros componentes (admin.tsx),
+// para no romper imports existentes.
+// ============================================================
 
+export { cerrarSesion, esAdmin } from "./api";
+import { haySesion, esAdmin } from "./api";
 
-const CLAVE_SESION = "biblioteca_admin_sesion";
-
-// Credenciales de demostración. Cámbialas por las que quieras.
-const USUARIO_DEMO = "admin";
-const CLAVE_DEMO = "Gato2026";
-
-// Revisa usuario/clave y, si son correctos, guarda la sesión activa.
-export function iniciarSesion(usuario: string, clave: string): boolean {
-  if (usuario === USUARIO_DEMO && clave === CLAVE_DEMO) {
-    try {
-      sessionStorage.setItem(CLAVE_SESION, "true");
-    } catch {
-      return false; // el navegador bloquea sessionStorage: no se puede mantener la sesión
-    }
-    return true;
-  }
-  return false;
-}
-
-// true si ya hay una sesión de administrador activa en esta pestaña.
-// (sessionStorage se borra al cerrar la pestaña o el navegador.)
+// true si hay cualquier sesión iniciada (token guardado).
 export function haySesionActiva(): boolean {
-  try {
-    return sessionStorage.getItem(CLAVE_SESION) === "true";
-  } catch {
-    return false;
-  }
+  return haySesion();
 }
 
-export function cerrarSesion(): void {
-  try {
-    sessionStorage.removeItem(CLAVE_SESION);
-  } catch {
-    /* nada que borrar */
-  }
+// true solo si la sesión es de administrador (rol ROLE_ADMIN).
+export function haySesionAdmin(): boolean {
+  return esAdmin();
 }

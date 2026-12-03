@@ -1,6 +1,7 @@
 interface Props {
     clase?: string;
     children?: React.ReactNode;
+    deshabilitado?: boolean;
 }
 /**
  * Boton — botón de ENVÍO de formulario, con el estilo neón de la tienda.
@@ -22,8 +23,8 @@ interface Props {
  *     <Boton>Iniciar sesión</Boton>
  *   </form>
  */
-function Boton({ clase='btn-cyber', children }: Props) {
-    return <button type="submit" className={clase} style={{ width: '100%' }}>{children}</button>
+function Boton({ clase='btn-cyber', children, deshabilitado=false }: Props) {
+    return <button type="submit" className={clase} style={{ width: '100%' }} disabled={deshabilitado}>{children}</button>
 
 }
 
